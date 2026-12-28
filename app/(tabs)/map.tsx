@@ -10,7 +10,7 @@ import { Screen } from '@/components/layout/Screen';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Chip } from '@/components/ui/Chip';
-import { ALERT_RADII, DEFAULT_MAP_CENTER } from '@/constants/config';
+import { ALERT_RADII, DEFAULT_MAP_CENTER, IS_DEMO_MODE } from '@/constants/config';
 import { resolveReportImage } from '@/data/demo/demoImages';
 import { useAllSightings, useReportsList } from '@/features/reports/hooks';
 import { formatDistance, getReportTitle, getSpeciesLabel } from '@/lib/formatters';
@@ -99,7 +99,7 @@ export default function MapScreen() {
           <View>
             <Text style={styles.title}>Mapa cercano</Text>
             <Text style={styles.subtitle}>
-              Ubicaciones aproximadas · Radio {radiusKm} km (DEMO)
+              Ubicaciones aproximadas · Radio {radiusKm} km{IS_DEMO_MODE ? ' (DEMO)' : ''}
             </Text>
           </View>
           <Pressable onPress={handleRefresh} style={styles.refreshBtn} hitSlop={8}>

@@ -10,6 +10,7 @@ import { Screen } from '@/components/layout/Screen';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { TextField } from '@/components/ui/TextField';
+import { IS_DEMO_MODE } from '@/constants/config';
 import { forgotPasswordSchema } from '@/lib/validation';
 import { services } from '@/services';
 import { colors, spacing, typography } from '@/theme/tokens';
@@ -30,8 +31,12 @@ export default function ForgotPasswordScreen() {
   });
 
   const onSubmit = async (data: ForgotForm) => {
-    await services.auth.requestPasswordReset(data.email);
-    setSent(true);
+    try {
+      await services.auth.requestPasswordReset(data.email);
+      setSent(true);
+    } catch {
+      setSent(false);
+    }
   };
 
   return (
@@ -40,9 +45,13 @@ export default function ForgotPasswordScreen() {
         {sent ? (
           <Card style={styles.sentCard}>
             <Ionicons name="checkmark-circle" size={44} color={colors.primary} />
-            <Text style={styles.sentTitle}>Solicitud registrada (DEMO)</Text>
+            <Text style={styles.sentTitle}>
+              {IS_DEMO_MODE ? 'Solicitud registrada (DEMO)' : 'Revisá tu correo electrónico'}
+            </Text>
             <Text style={styles.sentDesc}>
-              En la Fase 3, Supabase Auth enviará un enlace seguro de recuperación al correo indicado.
+              {IS_DEMO_MODE
+                ? 'En modo real, Supabase Auth enviará un enlace seguro de recuperación al correo indicado.'
+                : 'Si el correo está registrado, te enviamos un enlace seguro para restablecer tu contraseña.'}
             </Text>
             <Button title="Volver a iniciar sesión" onPress={() => router.back()} fullWidth />
           </Card>

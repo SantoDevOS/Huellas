@@ -9,6 +9,7 @@ import { Screen } from '@/components/layout/Screen';
 import { Button } from '@/components/ui/Button';
 import { DemoBanner } from '@/components/ui/StateViews';
 import { TextField } from '@/components/ui/TextField';
+import { IS_DEMO_MODE } from '@/constants/config';
 import { useAuth } from '@/features/auth/AuthContext';
 import { editProfileSchema } from '@/lib/validation';
 import { colors, spacing, typography } from '@/theme/tokens';
@@ -33,13 +34,25 @@ export default function EditProfileScreen() {
   });
 
   const onSubmit = async (data: EditProfileForm) => {
-    await updateProfile({
-      fullName: data.fullName,
-      defaultPhone: data.defaultPhone || undefined,
-      defaultWhatsapp: data.defaultWhatsapp || undefined,
-    });
-    Alert.alert('Perfil actualizado', 'Tus datos se guardaron correctamente (DEMO).');
-    router.back();
+    try {
+      await updateProfile({
+        fullName: data.fullName,
+        defaultPhone: data.defaultPhone || undefined,
+        defaultWhatsapp: data.defaultWhatsapp || undefined,
+      });
+      Alert.alert(
+        'Perfil actualizado',
+        IS_DEMO_MODE
+          ? 'Tus datos se guardaron correctamente (DEMO).'
+          : 'Tus datos se guardaron correctamente.',
+      );
+      router.back();
+    } catch (err) {
+      Alert.alert(
+        'Error al actualizar',
+        err instanceof Error ? err.message : 'Intentá nuevamente.',
+      );
+    }
   };
 
   return (

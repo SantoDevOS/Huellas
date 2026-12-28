@@ -23,6 +23,7 @@ import { DemoBanner } from '@/components/ui/StateViews';
 import { TextField } from '@/components/ui/TextField';
 import {
   DEFAULT_MAP_CENTER,
+  IS_DEMO_MODE,
   MAX_REPORT_PHOTOS,
   PET_SEX_OPTIONS,
   PET_SIZE_OPTIONS,
@@ -309,8 +310,10 @@ export default function NewLostReportScreen() {
 
       await clearLostReportDraft(false);
       Alert.alert(
-        '¡Reporte publicado (DEMO)!',
-        'Ya aparece en el muro y el mapa con ubicación aproximada fija. En la Fase 5 además disparará notificaciones push a los vecinos cercanos.',
+        IS_DEMO_MODE ? '¡Reporte publicado (DEMO)!' : '¡Reporte publicado!',
+        IS_DEMO_MODE
+          ? 'Ya aparece en el muro y el mapa con ubicación aproximada fija.'
+          : 'Ya aparece en el muro y el mapa con ubicación aproximada fija. Las alertas push automáticas se activarán en la Fase 5.',
         [
           {
             text: 'Ver publicación',

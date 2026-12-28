@@ -10,6 +10,7 @@ import { Screen } from '@/components/layout/Screen';
 import { Button } from '@/components/ui/Button';
 import { DemoBanner } from '@/components/ui/StateViews';
 import { TextField } from '@/components/ui/TextField';
+import { IS_DEMO_MODE } from '@/constants/config';
 import { useAuth } from '@/features/auth/AuthContext';
 import { loginSchema } from '@/lib/validation';
 import { colors, radii, spacing, typography } from '@/theme/tokens';
@@ -27,7 +28,10 @@ export default function LoginScreen() {
     formState: { errors, isSubmitting },
   } = useForm<LoginForm>({
     resolver: zodResolver(loginSchema),
-    defaultValues: { email: 'sofia.demo@huellas.app', password: '' },
+    defaultValues: {
+      email: IS_DEMO_MODE ? 'sofia.demo@huellas.app' : '',
+      password: '',
+    },
   });
 
   const onSubmit = async (data: LoginForm) => {
@@ -87,7 +91,7 @@ export default function LoginScreen() {
               label="Contraseña"
               leftIcon="lock-closed-outline"
               isPassword
-              placeholder="Mínimo 6 caracteres (DEMO: cualquiera)"
+              placeholder={IS_DEMO_MODE ? 'Mínimo 6 caracteres (DEMO: cualquiera)' : 'Tu contraseña'}
               value={value}
               onChangeText={onChange}
               onBlur={onBlur}

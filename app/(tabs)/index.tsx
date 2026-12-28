@@ -27,6 +27,7 @@ import {
   useSavedIds,
   useToggleSaved,
 } from '@/features/reports/hooks';
+import { IS_DEMO_MODE } from '@/constants/config';
 import { colors, radii, spacing, typography } from '@/theme/tokens';
 import type { FeedFilterCategory, FeedItem, PetReport } from '@/types/domain';
 
@@ -122,7 +123,9 @@ export default function HomeScreen() {
           </View>
           <View>
             <Text style={styles.brandName}>Huellas</Text>
-            <Text style={styles.brandSub}>Palermo y alrededores · Zona DEMO</Text>
+            <Text style={styles.brandSub}>
+              {IS_DEMO_MODE ? 'Palermo y alrededores · Zona DEMO' : 'Red comunitaria de búsqueda'}
+            </Text>
           </View>
         </View>
 

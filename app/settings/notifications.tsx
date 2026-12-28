@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { Chip } from '@/components/ui/Chip';
 import { DemoBanner, LoadingCardSkeleton, PermissionNotice } from '@/components/ui/StateViews';
-import { ALERT_RADII } from '@/constants/config';
+import { ALERT_RADII, IS_DEMO_MODE } from '@/constants/config';
 import { useNotificationPrefs, useUpdateNotificationPrefs } from '@/features/reports/hooks';
 import { colors, spacing, typography } from '@/theme/tokens';
 
@@ -34,7 +34,11 @@ export default function NotificationSettingsScreen() {
         <PermissionNotice
           icon="notifications-outline"
           title="Notificaciones push reales en Fase 5"
-          description="Aquí definís tus preferencias por defecto (se guardan localmente en DEMO). En la Fase 5 se conectarán con Expo Notifications + Supabase Edge Functions."
+          description={
+            IS_DEMO_MODE
+              ? 'Aquí definís tus preferencias por defecto (se guardan localmente en DEMO). En la Fase 5 se conectarán con Expo Notifications + Supabase Edge Functions.'
+              : 'Tus preferencias ya se guardan en Supabase. En la Fase 5 conectaremos el envío real mediante Expo Notifications + Edge Functions.'
+          }
         />
 
         <Card style={styles.card}>

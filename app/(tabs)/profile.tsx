@@ -63,7 +63,10 @@ export default function ProfileScreen() {
   }
 
   const handleSignOut = () => {
-    Alert.alert('Cerrar sesión', '¿Querés cerrar tu sesión DEMO actual?', [
+    Alert.alert(
+      'Cerrar sesión',
+      user.isDemo ? '¿Querés cerrar tu sesión DEMO actual?' : '¿Querés cerrar sesión en Huellas?',
+      [
       { text: 'Cancelar', style: 'cancel' },
       {
         text: 'Cerrar sesión',

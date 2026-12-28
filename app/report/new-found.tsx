@@ -13,6 +13,7 @@ import { DemoBanner } from '@/components/ui/StateViews';
 import { TextField } from '@/components/ui/TextField';
 import {
   DEFAULT_MAP_CENTER,
+  IS_DEMO_MODE,
   PET_SEX_OPTIONS,
   PET_SIZE_OPTIONS,
   SPECIES_OPTIONS,
@@ -67,29 +68,38 @@ export default function NewFoundReportScreen() {
       return;
     }
 
-    const created = await createReport.mutateAsync({
-      reportType: 'found',
-      species,
-      size,
-      sex,
-      color,
-      hasCollar: false,
-      hasIdTag: false,
-      description,
-      exactLocation: location,
-      approxArea,
-      eventAt: new Date().toISOString(),
-      photoUris: photoUri ? [photoUri] : [],
-      contact: {
-        contactName: user.fullName.replace(' (DEMO)', ''),
-        whatsapp: contactPhone || undefined,
-        email: user.email,
-      },
-    });
+    try {
+      const created = await createReport.mutateAsync({
+        reportType: 'found',
+        species,
+        size,
+        sex,
+        color,
+        hasCollar: false,
+        hasIdTag: false,
+        description,
+        exactLocation: location,
+        approxArea,
+        eventAt: new Date().toISOString(),
+        photoUris: photoUri ? [photoUri] : [],
+        contact: {
+          contactName: user.fullName.replace(' (DEMO)', ''),
+          whatsapp: contactPhone || undefined,
+          email: user.email,
+        },
+      });
 
-    Alert.alert('¡Gracias por ayudar! (DEMO)', 'Publicaste el aviso de mascota encontrada.', [
-      { text: 'Ver reporte', onPress: () => router.replace(`/report/${created.id}`) },
-    ]);
+      Alert.alert(
+        IS_DEMO_MODE ? '¡Gracias por ayudar! (DEMO)' : '¡Gracias por ayudar!',
+        'Publicaste el aviso de mascota encontrada.',
+        [{ text: 'Ver reporte', onPress: () => router.replace(`/report/${created.id}`) }],
+      );
+    } catch (err) {
+      Alert.alert(
+        'No pudimos publicar',
+        err instanceof Error ? err.message : 'Intentá nuevamente en unos instantes.',
+      );
+    }
   };
 
   return (
