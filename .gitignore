@@ -6,17 +6,26 @@ node_modules/
 # Expo
 .expo/
 dist/
+dist_check/
 web-build/
 expo-env.d.ts
 
-# Native
+# Native & Signing / Secrets
 .kotlin/
 *.orig.*
 *.jks
+*.keystore
 *.p8
 *.p12
 *.key
 *.mobileprovision
+google-services.json
+GoogleService-Info.plist
+eas.json.local
+
+# Supabase local artifacts
+supabase/.temp/
+supabase/.branches/
 
 # Metro
 .metro-health-check*
@@ -26,12 +35,15 @@ npm-debug.*
 yarn-debug.*
 yarn-error.*
 
-# macOS
+# OS
 .DS_Store
+Thumbs.db
 *.pem
 
-# local env files
-.env*.local
+# Environment files (never commit real secrets; keep .env.example)
+.env
+.env.*
+!.env.example
 
 # typescript
 *.tsbuildinfo
