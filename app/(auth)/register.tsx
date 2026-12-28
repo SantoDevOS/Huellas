@@ -29,12 +29,17 @@ export default function RegisterScreen() {
   });
 
   const onSubmit = async (data: RegisterForm) => {
-    await signUp(data.fullName, data.email, data.password);
-    Alert.alert(
-      'Cuenta creada (DEMO)',
-      'En Fase 3 se registrará tu usuario real en Supabase Auth con verificación por correo.',
-    );
-    router.replace('/(tabs)');
+    try {
+      await signUp(data.fullName, data.email, data.password);
+      Alert.alert('¡Bienvenido a Huellas!', 'Tu cuenta fue creada correctamente.');
+      router.replace('/(tabs)');
+    } catch (err) {
+      const message =
+        err instanceof Error
+          ? err.message
+          : 'No pudimos crear la cuenta. Intentá nuevamente.';
+      Alert.alert('Registro', message);
+    }
   };
 
   return (

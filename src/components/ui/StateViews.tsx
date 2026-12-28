@@ -2,6 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
+import { IS_DEMO_MODE } from '@/constants/config';
 import { colors, radii, spacing, typography } from '@/theme/tokens';
 
 import { Button } from './Button';
@@ -81,6 +82,7 @@ export function LoadingCardSkeleton() {
 }
 
 export function DemoBanner({ compact = false }: { compact?: boolean }) {
+  if (!IS_DEMO_MODE) return null;
   return (
     <View style={[styles.demoBanner, compact && styles.demoBannerCompact]}>
       <Ionicons name="flask-outline" size={14} color={colors.sightingDark} />

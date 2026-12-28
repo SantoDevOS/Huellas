@@ -1,3 +1,4 @@
+import { env } from '@/lib/env';
 import type {
   AlertRadiusKm,
   ModerationReason,
@@ -8,7 +9,7 @@ import type {
 } from '@/types/domain';
 
 export const APP_NAME = 'Huellas';
-export const IS_DEMO_MODE = true; // Cambiará cuando conectemos Supabase en Fase 3.
+export const IS_DEMO_MODE = env.useDemoMode;
 
 export const STORAGE_KEYS = {
   LOST_REPORT_DRAFT: '@huellas/lost_report_draft_v1',
