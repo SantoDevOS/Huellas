@@ -44,7 +44,6 @@ async function ensureAndroidChannel(): Promise<void> {
     importance: AndroidImportance.MAX,
     vibrationPattern: [0, 250, 200, 250],
     lightColor: '#D93636',
-    sound: 'default',
     description: 'Avisos prioritarios cuando se pierde una mascota cerca de tus zonas.',
   });
 }
