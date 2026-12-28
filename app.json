@@ -7,11 +7,6 @@
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
-    "splash": {
-      "image": "./assets/icon.png",
-      "resizeMode": "contain",
-      "backgroundColor": "#F7F5EF"
-    },
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.huellas.app",
@@ -42,7 +37,14 @@
       "expo-router",
       "expo-image",
       "expo-font",
-      "expo-splash-screen",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/icon.png",
+          "resizeMode": "contain",
+          "backgroundColor": "#F7F5EF"
+        }
+      ],
       [
         "expo-image-picker",
         {
