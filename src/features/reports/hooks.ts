@@ -181,6 +181,7 @@ export function useNotificationPrefs() {
   return useQuery({
     queryKey: queryKeys.notifPrefs(userId),
     queryFn: () => services.settings.getNotificationPreferences(userId),
+    enabled: Boolean(user?.id),
   });
 }
 
@@ -203,6 +204,7 @@ export function useUserLocations() {
   return useQuery({
     queryKey: queryKeys.userLocations(userId),
     queryFn: () => services.settings.listUserLocations(userId),
+    enabled: Boolean(user?.id),
   });
 }
 
