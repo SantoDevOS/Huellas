@@ -217,12 +217,15 @@ export const supabaseReportsService: ReportsService = {
       for (let idx = 0; idx < input.photoUris.length; idx += 1) {
         const uri = input.photoUris[idx];
         const uploaded = await uploadCompressedPetPhoto(ownerId, String(reportId), uri);
-        await supabase.from('report_photos').insert({
+        const { error: photoInsertError } = await supabase.from('report_photos').insert({
           report_id: String(reportId),
           storage_path: uploaded.storagePath,
           is_primary: idx === 0,
           sort_order: idx,
         });
+        if (photoInsertError) {
+          throw new Error(`No pudimos vincular la fotografía al reporte: ${photoInsertError.message}`);
+        }
       }
     }
 

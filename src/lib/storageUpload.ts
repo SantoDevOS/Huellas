@@ -1,3 +1,6 @@
+import { File } from 'expo-file-system';
+import { Platform } from 'react-native';
+
 import { MAX_UPLOAD_BYTES, compressPhotoForUpload } from './imageCompression';
 import { supabase } from './supabase';
 
@@ -6,6 +9,20 @@ export const PET_PHOTOS_BUCKET = 'pet-photos';
 export function getPublicPhotoUrl(storagePath: string): string {
   const { data } = supabase.storage.from(PET_PHOTOS_BUCKET).getPublicUrl(storagePath);
   return data.publicUrl;
+}
+
+/**
+ * Lee los bytes binarios reales de un archivo local de forma confiable.
+ * En iOS/Android usamos `expo-file-system` (File.bytes()) para evitar los fallos
+ * intermitentes de `fetch(localUri).arrayBuffer()` en algunos dispositivos Android.
+ */
+async function readLocalImageBytes(uri: string): Promise<ArrayBuffer | Uint8Array> {
+  if (Platform.OS === 'web') {
+    const response = await fetch(uri);
+    return response.arrayBuffer();
+  }
+  const file = new File(uri);
+  return file.bytes();
 }
 
 /**
@@ -18,13 +35,12 @@ export async function uploadCompressedPetPhoto(
   sourceUri: string,
 ): Promise<{ storagePath: string; publicUrl: string }> {
   const compressed = await compressPhotoForUpload(sourceUri);
-  const response = await fetch(compressed.uri);
-  const arrayBuffer = await response.arrayBuffer();
+  const body = await readLocalImageBytes(compressed.uri);
 
-  if (arrayBuffer.byteLength === 0) {
+  if (body.byteLength === 0) {
     throw new Error('La fotografía seleccionada está vacía.');
   }
-  if (arrayBuffer.byteLength > MAX_UPLOAD_BYTES) {
+  if (body.byteLength > MAX_UPLOAD_BYTES) {
     throw new Error('La fotografía supera el límite máximo permitido de 5 MB.');
   }
 
@@ -33,7 +49,7 @@ export async function uploadCompressedPetPhoto(
 
   const { error } = await supabase.storage
     .from(PET_PHOTOS_BUCKET)
-    .upload(storagePath, arrayBuffer, {
+    .upload(storagePath, body, {
       contentType: compressed.mimeType,
       upsert: false,
     });

@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import { StyleSheet, View } from 'react-native';
 import MapView, { Circle, Marker } from 'react-native-maps';
 
@@ -22,6 +22,22 @@ export function InteractiveMap({
   radiusKm,
   height,
 }: InteractiveMapProps) {
+  const mapRef = useRef<MapView | null>(null);
+  const delta = radiusKm ? Math.max(0.02, radiusKm * 0.022) : 0.032;
+
+  useEffect(() => {
+    if (!mapRef.current) return;
+    mapRef.current.animateToRegion(
+      {
+        latitude: center.latitude,
+        longitude: center.longitude,
+        latitudeDelta: delta,
+        longitudeDelta: delta,
+      },
+      350,
+    );
+  }, [center.latitude, center.longitude, delta]);
+
   const getPinColor = (kind: 'lost' | 'found' | 'sighting') => {
     if (kind === 'lost') return colors.emergency;
     if (kind === 'found') return colors.primary;
@@ -31,12 +47,13 @@ export function InteractiveMap({
   return (
     <View style={[styles.container, height ? { height } : styles.flex]}>
       <MapView
+        ref={mapRef}
         style={styles.map}
         initialRegion={{
           latitude: center.latitude,
           longitude: center.longitude,
-          latitudeDelta: radiusKm ? Math.max(0.025, radiusKm * 0.024) : 0.038,
-          longitudeDelta: radiusKm ? Math.max(0.025, radiusKm * 0.024) : 0.038,
+          latitudeDelta: delta,
+          longitudeDelta: delta,
         }}
         onPress={(e) => {
           if (pickerMode && onPickCoordinate) {

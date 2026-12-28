@@ -39,7 +39,7 @@ export default function MapScreen() {
 
     (reportsQuery.data ?? []).forEach((r) => {
       if (r.status === 'closed') return;
-      if (r.distanceMeters && r.distanceMeters > radiusKm * 1000) return;
+      if (r.distanceMeters !== undefined && r.distanceMeters > radiusKm * 1000) return;
       const isFound = r.reportType === 'found' || r.status === 'reunited';
       const kind: 'lost' | 'found' = isFound ? 'found' : 'lost';
       if (category !== 'all' && category !== kind) return;
@@ -69,6 +69,21 @@ export default function MapScreen() {
 
     return items;
   }, [reportsQuery.data, sightingsQuery.data, category, radiusKm, reportsMap]);
+
+  const mapCenter = useMemo(() => {
+    if (selectedId) {
+      const selected = markers.find((m) => m.id === selectedId);
+      if (selected) return selected.coordinate;
+    }
+    if (markers.length > 0) {
+      return markers[0].coordinate;
+    }
+    const firstReport = reportsQuery.data?.[0];
+    if (firstReport) {
+      return firstReport.publicLocation;
+    }
+    return DEFAULT_MAP_CENTER;
+  }, [selectedId, markers, reportsQuery.data]);
 
   const selectedEntity: { report: PetReport; sighting?: Sighting } | null = useMemo(() => {
     if (!selectedId) return null;
@@ -152,7 +167,7 @@ export default function MapScreen() {
 
       <View style={styles.mapWrap}>
         <InteractiveMap
-          center={DEFAULT_MAP_CENTER}
+          center={mapCenter}
           markers={markers}
           selectedMarkerId={selectedId}
           onSelectMarker={(id) => setSelectedId(id)}
