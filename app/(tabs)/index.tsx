@@ -23,9 +23,11 @@ import {
 } from '@/components/ui/StateViews';
 import {
   useAllSightings,
+  useNearbyReports,
   useReportsList,
   useSavedIds,
   useToggleSaved,
+  useUserLocations,
 } from '@/features/reports/hooks';
 import { IS_DEMO_MODE } from '@/constants/config';
 import { colors, radii, spacing, typography } from '@/theme/tokens';
@@ -55,6 +57,21 @@ export default function HomeScreen() {
   const sightingsQuery = useAllSightings();
   const savedQuery = useSavedIds();
   const toggleSaved = useToggleSaved();
+  const locationsQuery = useUserLocations();
+
+  const activeZone = useMemo(
+    () => (locationsQuery.data ?? []).find((z) => z.isActive) ?? null,
+    [locationsQuery.data],
+  );
+  const nearbyDistQuery = useNearbyReports(activeZone?.location ?? null, 50, 'all');
+
+  const distanceMap = useMemo(() => {
+    const map = new Map<string, number>();
+    (nearbyDistQuery.data ?? []).forEach((r) => {
+      if (r.distanceMeters !== undefined) map.set(r.id, r.distanceMeters);
+    });
+    return map;
+  }, [nearbyDistQuery.data]);
 
   const isLoading =
     filter === 'sightings'
@@ -99,12 +116,15 @@ export default function HomeScreen() {
     const reportItems: FeedItem[] = (reportsQuery.data ?? []).map((r) => ({
       id: `r-${r.id}`,
       kind: 'report',
-      report: r,
+      report: {
+        ...r,
+        distanceMeters: r.distanceMeters ?? distanceMap.get(r.id),
+      },
       sortDate: r.createdAt,
     }));
 
     return reportItems;
-  }, [filter, reportsQuery.data, sightingsQuery.data, reportsMap]);
+  }, [filter, reportsQuery.data, sightingsQuery.data, reportsMap, distanceMap]);
 
   const lostActiveCount = useMemo(
     () =>
@@ -124,7 +144,11 @@ export default function HomeScreen() {
           <View>
             <Text style={styles.brandName}>Huellas</Text>
             <Text style={styles.brandSub}>
-              {IS_DEMO_MODE ? 'Palermo y alrededores · Zona DEMO' : 'Red comunitaria de búsqueda'}
+              {IS_DEMO_MODE
+                ? 'Palermo y alrededores · Zona DEMO'
+                : activeZone
+                  ? `Cerca de ${activeZone.label}`
+                  : 'Red comunitaria de búsqueda'}
             </Text>
           </View>
         </View>

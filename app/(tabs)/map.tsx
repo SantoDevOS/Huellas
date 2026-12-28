@@ -2,7 +2,15 @@ import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
 import React, { useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import {
+  ActivityIndicator,
+  Alert,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
 
 import { InteractiveMap } from '@/components/domain/InteractiveMap';
 import type { MapMarkerItem } from '@/components/domain/InteractiveMap.types';
@@ -12,10 +20,17 @@ import { Button } from '@/components/ui/Button';
 import { Chip } from '@/components/ui/Chip';
 import { ALERT_RADII, DEFAULT_MAP_CENTER, IS_DEMO_MODE } from '@/constants/config';
 import { resolveReportImage } from '@/data/demo/demoImages';
-import { useAllSightings, useReportsList } from '@/features/reports/hooks';
+import {
+  useAllSightings,
+  useNearbyReports,
+  useNearbySightings,
+  useReportsList,
+  useUserLocations,
+} from '@/features/reports/hooks';
 import { formatDistance, getReportTitle, getSpeciesLabel } from '@/lib/formatters';
+import { getCurrentForegroundLocation } from '@/lib/location';
 import { colors, radii, shadows, spacing, typography } from '@/theme/tokens';
-import type { AlertRadiusKm, PetReport, Sighting } from '@/types/domain';
+import type { AlertRadiusKm, Coordinates, PetReport, Sighting } from '@/types/domain';
 
 type MapCategory = 'all' | 'lost' | 'found' | 'sighting';
 
@@ -24,22 +39,53 @@ export default function MapScreen() {
   const [category, setCategory] = useState<MapCategory>('all');
   const [radiusKm, setRadiusKm] = useState<AlertRadiusKm>(5);
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [gpsCenter, setGpsCenter] = useState<Coordinates | null>(null);
+  const [locating, setLocating] = useState(false);
 
-  const reportsQuery = useReportsList('all');
-  const sightingsQuery = useAllSightings();
+  const locationsQuery = useUserLocations();
+  const activeZone = useMemo(
+    () => (locationsQuery.data ?? []).find((z) => z.isActive) ?? null,
+    [locationsQuery.data],
+  );
+
+  // Centro de referencia para consultas PostGIS: GPS actual > primera zona activa > null
+  const filterCenter = gpsCenter ?? activeZone?.location ?? null;
+
+  const nearbyReportsQuery = useNearbyReports(
+    filterCenter,
+    radiusKm,
+    category === 'lost' || category === 'found' ? category : 'all',
+  );
+  const nearbySightingsQuery = useNearbySightings(filterCenter, radiusKm);
+
+  // Fallback mientras el usuario no comparte GPS ni tiene zonas guardadas
+  const fallbackReportsQuery = useReportsList('all');
+  const fallbackSightingsQuery = useAllSightings();
+
+  const effectiveReports = useMemo(
+    () => (filterCenter ? nearbyReportsQuery.data ?? [] : fallbackReportsQuery.data ?? []),
+    [filterCenter, nearbyReportsQuery.data, fallbackReportsQuery.data],
+  );
+
+  const effectiveSightings = useMemo(
+    () => (filterCenter ? nearbySightingsQuery.data ?? [] : fallbackSightingsQuery.data ?? []),
+    [filterCenter, nearbySightingsQuery.data, fallbackSightingsQuery.data],
+  );
 
   const reportsMap = useMemo(() => {
     const map = new Map<string, PetReport>();
-    (reportsQuery.data ?? []).forEach((r) => map.set(r.id, r));
+    effectiveReports.forEach((r) => map.set(r.id, r));
+    (fallbackReportsQuery.data ?? []).forEach((r) => {
+      if (!map.has(r.id)) map.set(r.id, r);
+    });
     return map;
-  }, [reportsQuery.data]);
+  }, [effectiveReports, fallbackReportsQuery.data]);
 
   const markers: MapMarkerItem[] = useMemo(() => {
     const items: MapMarkerItem[] = [];
 
-    (reportsQuery.data ?? []).forEach((r) => {
+    effectiveReports.forEach((r) => {
       if (r.status === 'closed') return;
-      if (r.distanceMeters !== undefined && r.distanceMeters > radiusKm * 1000) return;
       const isFound = r.reportType === 'found' || r.status === 'reunited';
       const kind: 'lost' | 'found' = isFound ? 'found' : 'lost';
       if (category !== 'all' && category !== kind) return;
@@ -54,7 +100,7 @@ export default function MapScreen() {
     });
 
     if (category === 'all' || category === 'sighting') {
-      (sightingsQuery.data ?? []).forEach((s) => {
+      effectiveSightings.forEach((s) => {
         const parent = reportsMap.get(s.petReportId);
         if (!parent) return;
         items.push({
@@ -68,22 +114,17 @@ export default function MapScreen() {
     }
 
     return items;
-  }, [reportsQuery.data, sightingsQuery.data, category, radiusKm, reportsMap]);
+  }, [effectiveReports, effectiveSightings, category, reportsMap]);
 
   const mapCenter = useMemo(() => {
     if (selectedId) {
       const selected = markers.find((m) => m.id === selectedId);
       if (selected) return selected.coordinate;
     }
-    if (markers.length > 0) {
-      return markers[0].coordinate;
-    }
-    const firstReport = reportsQuery.data?.[0];
-    if (firstReport) {
-      return firstReport.publicLocation;
-    }
+    if (filterCenter) return filterCenter;
+    if (markers.length > 0) return markers[0].coordinate;
     return DEFAULT_MAP_CENTER;
-  }, [selectedId, markers, reportsQuery.data]);
+  }, [selectedId, markers, filterCenter]);
 
   const selectedEntity: { report: PetReport; sighting?: Sighting } | null = useMemo(() => {
     if (!selectedId) return null;
@@ -92,7 +133,7 @@ export default function MapScreen() {
       return report ? { report } : null;
     }
     if (selectedId.startsWith('sighting:')) {
-      const sighting = (sightingsQuery.data ?? []).find(
+      const sighting = effectiveSightings.find(
         (s) => s.id === selectedId.replace('sighting:', ''),
       );
       if (!sighting) return null;
@@ -100,26 +141,69 @@ export default function MapScreen() {
       return report ? { report, sighting } : null;
     }
     return null;
-  }, [selectedId, reportsMap, sightingsQuery.data]);
+  }, [selectedId, reportsMap, effectiveSightings]);
+
+  const handleUseMyLocation = async () => {
+    setLocating(true);
+    try {
+      const res = await getCurrentForegroundLocation();
+      if (!res.ok) {
+        Alert.alert('Ubicación', res.message);
+        return;
+      }
+      setSelectedId(null);
+      setGpsCenter(res.coordinate);
+    } finally {
+      setLocating(false);
+    }
+  };
 
   const handleRefresh = () => {
-    reportsQuery.refetch();
-    sightingsQuery.refetch();
+    if (filterCenter) {
+      nearbyReportsQuery.refetch();
+      nearbySightingsQuery.refetch();
+    } else {
+      fallbackReportsQuery.refetch();
+      fallbackSightingsQuery.refetch();
+    }
   };
+
+  const subtitleText = gpsCenter
+    ? `Desde tu GPS actual · Radio ${radiusKm} km`
+    : activeZone
+      ? `Desde ${activeZone.label} · Radio ${radiusKm} km`
+      : `Todos los reportes visibles${IS_DEMO_MODE ? ' (DEMO)' : ''}`;
 
   return (
     <Screen>
       <View style={styles.header}>
         <View style={styles.headerTop}>
-          <View>
+          <View style={{ flex: 1 }}>
             <Text style={styles.title}>Mapa cercano</Text>
-            <Text style={styles.subtitle}>
-              Ubicaciones aproximadas · Radio {radiusKm} km{IS_DEMO_MODE ? ' (DEMO)' : ''}
-            </Text>
+            <Text style={styles.subtitle}>{subtitleText}</Text>
           </View>
-          <Pressable onPress={handleRefresh} style={styles.refreshBtn} hitSlop={8}>
-            <Ionicons name="refresh" size={20} color={colors.primaryDark} />
-          </Pressable>
+          <View style={styles.headerActions}>
+            <Pressable
+              onPress={handleUseMyLocation}
+              disabled={locating}
+              style={styles.iconActionBtn}
+              hitSlop={8}
+              accessibilityLabel="Centrar en mi ubicación actual"
+            >
+              {locating ? (
+                <ActivityIndicator size="small" color={colors.primaryDark} />
+              ) : (
+                <Ionicons
+                  name={gpsCenter ? 'locate' : 'locate-outline'}
+                  size={20}
+                  color={colors.primaryDark}
+                />
+              )}
+            </Pressable>
+            <Pressable onPress={handleRefresh} style={styles.iconActionBtn} hitSlop={8}>
+              <Ionicons name="refresh" size={20} color={colors.primaryDark} />
+            </Pressable>
+          </View>
         </View>
 
         <ScrollView
@@ -148,7 +232,7 @@ export default function MapScreen() {
         </ScrollView>
 
         <View style={styles.radiusRow}>
-          <Text style={styles.radiusLabel}>Distancia:</Text>
+          <Text style={styles.radiusLabel}>Radio:</Text>
           <View style={styles.radiusButtons}>
             {ALERT_RADII.map((km) => (
               <Pressable
@@ -171,8 +255,17 @@ export default function MapScreen() {
           markers={markers}
           selectedMarkerId={selectedId}
           onSelectMarker={(id) => setSelectedId(id)}
-          radiusKm={radiusKm}
+          radiusKm={filterCenter ? radiusKm : undefined}
         />
+
+        {!filterCenter ? (
+          <Pressable onPress={handleUseMyLocation} style={styles.gpsPromptBar}>
+            <Ionicons name="locate" size={16} color={colors.primary} />
+            <Text style={styles.gpsPromptText}>
+              Tocá para filtrar por distancia real con tu GPS (PostGIS)
+            </Text>
+          </Pressable>
+        ) : null}
 
         {/* Leyenda discreta */}
         <View style={styles.legend}>
@@ -227,7 +320,7 @@ export default function MapScreen() {
                     ? selectedEntity.sighting.approxArea
                     : `${getSpeciesLabel(selectedEntity.report.species)} · ${selectedEntity.report.approxArea}`}
                 </Text>
-                {!selectedEntity.sighting && selectedEntity.report.distanceMeters ? (
+                {!selectedEntity.sighting && selectedEntity.report.distanceMeters !== undefined ? (
                   <Text style={styles.previewDist}>
                     {formatDistance(selectedEntity.report.distanceMeters)}
                   </Text>
@@ -278,6 +371,11 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    gap: spacing.xs,
+  },
+  headerActions: {
+    flexDirection: 'row',
+    gap: spacing.xs,
   },
   title: {
     ...typography.h2,
@@ -288,7 +386,7 @@ const styles = StyleSheet.create({
     fontWeight: '500',
     color: colors.textMuted,
   },
-  refreshBtn: {
+  iconActionBtn: {
     width: 38,
     height: 38,
     borderRadius: 19,
@@ -334,6 +432,27 @@ const styles = StyleSheet.create({
   mapWrap: {
     flex: 1,
     position: 'relative',
+  },
+  gpsPromptBar: {
+    position: 'absolute',
+    top: spacing.sm,
+    left: spacing.md,
+    right: spacing.md,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    backgroundColor: 'rgba(255,255,255,0.95)',
+    paddingHorizontal: spacing.sm,
+    paddingVertical: spacing.xs + 1,
+    borderRadius: radii.pill,
+    borderWidth: 1,
+    borderColor: '#CFE0D5',
+    ...shadows.card,
+  },
+  gpsPromptText: {
+    flex: 1,
+    ...typography.small,
+    color: colors.primaryDark,
   },
   legend: {
     position: 'absolute',

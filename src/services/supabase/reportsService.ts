@@ -42,6 +42,7 @@ interface PublicPetReportRow {
   created_at: string;
   updated_at: string;
   sightings_count: number;
+  distance_meters?: number;
 }
 
 interface PhotoRow {
@@ -79,6 +80,10 @@ function mapReportRow(row: PublicPetReportRow, photos: ReportPhoto[]): PetReport
       longitude: row.public_lng,
     },
     approxArea: row.approx_area,
+    distanceMeters:
+      row.distance_meters !== undefined && row.distance_meters !== null
+        ? Number(row.distance_meters)
+        : undefined,
     eventAt: row.event_at,
     photos,
     sightingsCount: row.sightings_count ?? 0,
@@ -136,6 +141,31 @@ export const supabaseReportsService: ReportsService = {
     }
 
     const { data, error } = await query;
+    if (error) {
+      throw new Error(error.message);
+    }
+
+    const rows = (data ?? []) as PublicPetReportRow[];
+    const photosMap = await fetchPhotosByReportIds(rows.map((r) => r.id));
+
+    return rows.map((row) => mapReportRow(row, photosMap.get(row.id) ?? []));
+  },
+
+  async listNearbyReports(options) {
+    const filter = options.filter ?? 'all';
+    const reportType =
+      filter === 'lost' ? 'lost' : filter === 'found' ? 'found' : null;
+    const species =
+      filter === 'dog' || filter === 'cat' || filter === 'other' ? filter : null;
+
+    const { data, error } = await supabase.rpc('list_nearby_pet_reports', {
+      p_lat: options.center.latitude,
+      p_lng: options.center.longitude,
+      p_radius_km: options.radiusKm,
+      p_report_type: reportType,
+      p_species: species,
+    });
+
     if (error) {
       throw new Error(error.message);
     }

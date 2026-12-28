@@ -46,6 +46,19 @@ export const demoReportsService: ReportsService = {
     );
   },
 
+  async listNearbyReports(options) {
+    const base = await demoReportsService.listReports({ filter: options.filter });
+    return base
+      .filter((r) => r.status !== 'closed')
+      .map((r) => {
+        const rawMeters = calculateDistanceMeters(options.center, r.publicLocation);
+        const rounded = Math.round(rawMeters / 50) * 50;
+        return { ...r, distanceMeters: rounded };
+      })
+      .filter((r) => (r.distanceMeters ?? 0) <= options.radiusKm * 1000)
+      .sort((a, b) => (a.distanceMeters ?? 0) - (b.distanceMeters ?? 0));
+  },
+
   async getReportById(id: string) {
     await demoDelay(180);
     const report = reportsStore.find((r) => r.id === id && !r.deletedAt);

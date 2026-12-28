@@ -1,5 +1,6 @@
 import type {
   ContentReport,
+  Coordinates,
   CreatePetReportInput,
   CreateSightingInput,
   FeedFilterCategory,
@@ -31,6 +32,11 @@ export interface AuthService {
 
 export interface ReportsService {
   listReports(options?: { filter?: FeedFilterCategory; ownerId?: string }): Promise<PetReport[]>;
+  listNearbyReports(options: {
+    center: Coordinates;
+    radiusKm: number;
+    filter?: FeedFilterCategory;
+  }): Promise<PetReport[]>;
   getReportById(id: string): Promise<PetReport | null>;
   getReportContact(reportId: string): Promise<ReportContact | null>;
   createReport(ownerId: string, input: CreatePetReportInput): Promise<PetReport>;
@@ -63,6 +69,7 @@ export interface ReportsService {
 
 export interface SightingsService {
   listAllSightings(): Promise<Sighting[]>;
+  listNearbySightings(center: Coordinates, radiusKm: number): Promise<Sighting[]>;
   listByReportId(reportId: string): Promise<Sighting[]>;
   createSighting(reporter: Profile, input: CreateSightingInput): Promise<Sighting>;
 }

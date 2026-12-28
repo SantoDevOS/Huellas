@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/features/auth/AuthContext';
 import { services } from '@/services';
 import type {
+  Coordinates,
   CreatePetReportInput,
   CreateSightingInput,
   FeedFilterCategory,
@@ -14,10 +15,25 @@ import type {
 
 export const queryKeys = {
   reports: (filter?: FeedFilterCategory) => ['reports', filter ?? 'all'] as const,
+  nearbyReports: (center: Coordinates | null, radiusKm: number, filter?: FeedFilterCategory) =>
+    [
+      'reports',
+      'nearby',
+      center ? `${center.latitude.toFixed(3)},${center.longitude.toFixed(3)}` : 'none',
+      radiusKm,
+      filter ?? 'all',
+    ] as const,
   myReports: (ownerId?: string) => ['reports', 'owner', ownerId ?? 'none'] as const,
   reportDetail: (id: string) => ['report', id] as const,
   reportSightings: (reportId: string) => ['sightings', 'report', reportId] as const,
   allSightings: ['sightings', 'all'] as const,
+  nearbySightings: (center: Coordinates | null, radiusKm: number) =>
+    [
+      'sightings',
+      'nearby',
+      center ? `${center.latitude.toFixed(3)},${center.longitude.toFixed(3)}` : 'none',
+      radiusKm,
+    ] as const,
   savedIds: (userId?: string) => ['saved', userId ?? 'anon'] as const,
   notifPrefs: (userId?: string) => ['notifPrefs', userId ?? 'anon'] as const,
   userLocations: (userId?: string) => ['userLocations', userId ?? 'anon'] as const,
@@ -27,6 +43,31 @@ export function useReportsList(filter?: FeedFilterCategory) {
   return useQuery({
     queryKey: queryKeys.reports(filter),
     queryFn: () => services.reports.listReports({ filter }),
+  });
+}
+
+export function useNearbyReports(
+  center: Coordinates | null,
+  radiusKm: number,
+  filter?: FeedFilterCategory,
+) {
+  return useQuery({
+    queryKey: queryKeys.nearbyReports(center, radiusKm, filter),
+    queryFn: () =>
+      services.reports.listNearbyReports({
+        center: center!,
+        radiusKm,
+        filter,
+      }),
+    enabled: Boolean(center),
+  });
+}
+
+export function useNearbySightings(center: Coordinates | null, radiusKm: number) {
+  return useQuery({
+    queryKey: queryKeys.nearbySightings(center, radiusKm),
+    queryFn: () => services.sightings.listNearbySightings(center!, radiusKm),
+    enabled: Boolean(center),
   });
 }
 

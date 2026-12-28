@@ -1,4 +1,5 @@
 import { DEMO_SIGHTINGS } from '@/data/demo/demoData';
+import { calculateDistanceMeters } from '@/lib/geo';
 import type { SightingsService } from '@/services/contracts';
 import type { Sighting } from '@/types/domain';
 
@@ -12,6 +13,17 @@ export const demoSightingsService: SightingsService = {
     await demoDelay(200);
     return [...sightingsStore]
       .filter((s) => s.moderationStatus === 'visible')
+      .sort((a, b) => new Date(b.sightedAt).getTime() - new Date(a.sightedAt).getTime());
+  },
+
+  async listNearbySightings(center, radiusKm) {
+    await demoDelay(180);
+    return [...sightingsStore]
+      .filter(
+        (s) =>
+          s.moderationStatus === 'visible' &&
+          calculateDistanceMeters(center, s.location) <= radiusKm * 1000,
+      )
       .sort((a, b) => new Date(b.sightedAt).getTime() - new Date(a.sightedAt).getTime());
   },
 

@@ -54,6 +54,20 @@ export const supabaseSightingsService: SightingsService = {
     return ((data ?? []) as PublicSightingRow[]).map(mapSightingRow);
   },
 
+  async listNearbySightings(center, radiusKm) {
+    const { data, error } = await supabase.rpc('list_nearby_sightings', {
+      p_lat: center.latitude,
+      p_lng: center.longitude,
+      p_radius_km: radiusKm,
+    });
+
+    if (error) {
+      throw new Error(error.message);
+    }
+
+    return ((data ?? []) as PublicSightingRow[]).map(mapSightingRow);
+  },
+
   async listByReportId(reportId: string) {
     const { data, error } = await supabase
       .from('public_sightings')
