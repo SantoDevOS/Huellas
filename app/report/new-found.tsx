@@ -5,7 +5,7 @@ import { useRouter } from 'expo-router';
 import React, { useState } from 'react';
 import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { InteractiveMap } from '@/components/domain/InteractiveMap';
+import { LocationPickerField } from '@/components/domain/LocationPickerField';
 import { Screen } from '@/components/layout/Screen';
 import { Button } from '@/components/ui/Button';
 import { Chip } from '@/components/ui/Chip';
@@ -171,15 +171,16 @@ export default function NewFoundReportScreen() {
           onChangeText={setColor}
         />
 
-        <View style={styles.mapBox}>
-          <InteractiveMap
-            center={location}
-            pickerMode
-            pickedCoordinate={location}
-            onPickCoordinate={setLocation}
-            height={200}
-          />
-        </View>
+        <LocationPickerField
+          value={location}
+          onChange={(coord, suggestedArea) => {
+            setLocation(coord);
+            if (suggestedArea) {
+              setApproxArea(suggestedArea);
+            }
+          }}
+          height={210}
+        />
 
         <TextField
           label="Zona aproximada"

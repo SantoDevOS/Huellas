@@ -23,7 +23,11 @@ export function InteractiveMap({
   height,
 }: InteractiveMapProps) {
   const mapRef = useRef<MapView | null>(null);
-  const delta = radiusKm ? Math.max(0.02, radiusKm * 0.022) : 0.032;
+  const delta = radiusKm
+    ? Math.max(0.02, radiusKm * 0.022)
+    : pickerMode
+      ? 0.009
+      : 0.032;
 
   useEffect(() => {
     if (!mapRef.current) return;

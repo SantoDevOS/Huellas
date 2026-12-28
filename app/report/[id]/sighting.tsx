@@ -8,7 +8,7 @@ import { Controller, useForm } from 'react-hook-form';
 import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 import type { z } from 'zod';
 
-import { InteractiveMap } from '@/components/domain/InteractiveMap';
+import { LocationPickerField } from '@/components/domain/LocationPickerField';
 import { Screen } from '@/components/layout/Screen';
 import { Button } from '@/components/ui/Button';
 import { DemoBanner } from '@/components/ui/StateViews';
@@ -38,6 +38,7 @@ export default function NewSightingScreen() {
   const {
     control,
     handleSubmit,
+    setValue,
     formState: { errors, isSubmitting },
   } = useForm<SightingForm>({
     resolver: zodResolver(sightingSchema),
@@ -94,15 +95,16 @@ export default function NewSightingScreen() {
           </Text>
         ) : null}
 
-        <View style={styles.mapBox}>
-          <InteractiveMap
-            center={location}
-            pickerMode
-            pickedCoordinate={location}
-            onPickCoordinate={setLocation}
-            height={210}
-          />
-        </View>
+        <LocationPickerField
+          value={location}
+          onChange={(coord, suggestedArea) => {
+            setLocation(coord);
+            if (suggestedArea) {
+              setValue('approxArea', suggestedArea, { shouldValidate: true });
+            }
+          }}
+          height={210}
+        />
 
         <Controller
           control={control}

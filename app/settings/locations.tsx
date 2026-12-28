@@ -2,7 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import React, { useState } from 'react';
 import { Alert, Pressable, StyleSheet, Switch, Text, View } from 'react-native';
 
-import { InteractiveMap } from '@/components/domain/InteractiveMap';
+import { LocationPickerField } from '@/components/domain/LocationPickerField';
 import { Screen } from '@/components/layout/Screen';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
@@ -177,16 +177,13 @@ export default function LocationsSettingsScreen() {
               onChangeText={setLabel}
             />
 
-            <View style={styles.mapBox}>
-              <InteractiveMap
-                center={coord}
-                pickerMode
-                pickedCoordinate={coord}
-                onPickCoordinate={setCoord}
-                radiusKm={radiusKm}
-                height={190}
-              />
-            </View>
+            <LocationPickerField
+              value={coord}
+              onChange={(nextCoord) => setCoord(nextCoord)}
+              radiusKm={radiusKm}
+              height={200}
+              privacyNote="Tu zona de interés es privada y nunca se muestra a otros usuarios."
+            />
 
             <Text style={styles.subLabel}>Radio de alerta</Text>
             <View style={styles.chips}>

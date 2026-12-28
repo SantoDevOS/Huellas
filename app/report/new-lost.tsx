@@ -13,7 +13,7 @@ import {
   View,
 } from 'react-native';
 
-import { InteractiveMap } from '@/components/domain/InteractiveMap';
+import { LocationPickerField } from '@/components/domain/LocationPickerField';
 import { Screen } from '@/components/layout/Screen';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
@@ -545,19 +545,16 @@ export default function NewLostReportScreen() {
               Tocá el mapa para ubicar el último punto conocido. Al publicar generaremos una única ubicación aproximada fija para proteger tu domicilio.
             </Text>
 
-            <View style={styles.mapBox}>
-              <InteractiveMap
-                center={draft.location}
-                pickerMode
-                pickedCoordinate={draft.location}
-                onPickCoordinate={(coord) => update('location', coord)}
-                height={240}
-              />
-            </View>
-            <Text style={styles.coordHint}>
-              Punto privado seleccionado: {draft.location.latitude.toFixed(4)},{' '}
-              {draft.location.longitude.toFixed(4)}
-            </Text>
+            <LocationPickerField
+              value={draft.location}
+              onChange={(coord, suggestedArea) => {
+                update('location', coord);
+                if (suggestedArea) {
+                  update('approxArea', suggestedArea);
+                }
+              }}
+              height={240}
+            />
 
             <TextField
               label="Zona o referencia aproximada"
