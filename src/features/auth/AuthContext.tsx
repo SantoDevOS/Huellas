@@ -1,5 +1,6 @@
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
 
+import { deactivateCurrentPushToken } from '@/features/notifications/pushService';
 import { services } from '@/services';
 import type { Profile } from '@/types/domain';
 
@@ -47,6 +48,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const signOut = useCallback(async () => {
+    await deactivateCurrentPushToken();
     await services.auth.signOut();
     setUser(null);
   }, []);

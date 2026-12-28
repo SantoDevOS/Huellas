@@ -1,13 +1,17 @@
 import { useRouter } from 'expo-router';
-import React from 'react';
-import { StyleSheet, Switch, Text, View } from 'react-native';
+import React, { useState } from 'react';
+import { Alert, StyleSheet, Switch, Text, View } from 'react-native';
 
 import { Screen } from '@/components/layout/Screen';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { Chip } from '@/components/ui/Chip';
 import { DemoBanner, LoadingCardSkeleton, PermissionNotice } from '@/components/ui/StateViews';
-import { ALERT_RADII, IS_DEMO_MODE } from '@/constants/config';
+import { ALERT_RADII } from '@/constants/config';
+import {
+  registerForPushNotificationsAsync,
+  type PushRegistrationStatus,
+} from '@/features/notifications/pushService';
 import { useNotificationPrefs, useUpdateNotificationPrefs } from '@/features/reports/hooks';
 import { colors, spacing, typography } from '@/theme/tokens';
 
@@ -15,8 +19,45 @@ export default function NotificationSettingsScreen() {
   const router = useRouter();
   const prefsQuery = useNotificationPrefs();
   const updatePrefs = useUpdateNotificationPrefs();
+  const [registering, setRegistering] = useState(false);
+  const [pushStatus, setPushStatus] = useState<PushRegistrationStatus | null>(null);
 
   const prefs = prefsQuery.data;
+
+  const handleRegisterDevice = async () => {
+    setRegistering(true);
+    try {
+      const result = await registerForPushNotificationsAsync();
+      setPushStatus(result);
+      if (result.state === 'registered') {
+        Alert.alert('¡Dispositivo registrado!', 'Ya podés recibir alertas geolocalizadas reales.');
+      }
+    } finally {
+      setRegistering(false);
+    }
+  };
+
+  const statusText = (() => {
+    if (!pushStatus) {
+      return 'Tocá el botón para registrar este dispositivo y probar el permiso de notificaciones.';
+    }
+    switch (pushStatus.state) {
+      case 'registered':
+        return 'Dispositivo registrado correctamente en Supabase para recibir alertas push.';
+      case 'requires_dev_build':
+        return 'Estás en Expo Go (Android). Para push remoto real necesitamos instalar el Development Build (Hito 5.4).';
+      case 'missing_project_id':
+        return 'Falta vincular tu projectId de Expo (eas-cli init --id ...) en el Hito 5.4.';
+      case 'denied':
+        return 'Permiso de notificaciones denegado. Podés habilitarlo desde los Ajustes del sistema.';
+      case 'unsupported_simulator':
+        return 'Las notificaciones push remotas requieren un dispositivo físico.';
+      case 'unsupported_web':
+        return 'Las notificaciones push móviles están disponibles en Android e iOS.';
+      case 'error':
+        return `Error al registrar: ${pushStatus.message}`;
+    }
+  })();
 
   if (prefsQuery.isLoading || !prefs) {
     return (
@@ -33,12 +74,10 @@ export default function NotificationSettingsScreen() {
 
         <PermissionNotice
           icon="notifications-outline"
-          title="Notificaciones push reales en Fase 5"
-          description={
-            IS_DEMO_MODE
-              ? 'Aquí definís tus preferencias por defecto (se guardan localmente en DEMO). En la Fase 5 se conectarán con Expo Notifications + Supabase Edge Functions.'
-              : 'Tus preferencias ya se guardan en Supabase. En la Fase 5 conectaremos el envío real mediante Expo Notifications + Edge Functions.'
-          }
+          title="Estado de este dispositivo"
+          description={statusText}
+          actionLabel={registering ? 'Registrando...' : 'Registrar dispositivo'}
+          onAction={handleRegisterDevice}
         />
 
         <Card style={styles.card}>

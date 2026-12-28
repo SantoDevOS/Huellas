@@ -50,6 +50,12 @@
           "cameraPermission": "Permite tomar fotos de mascotas perdidas, encontradas o avistamientos."
         }
       ],
+      [
+        "expo-notifications",
+        {
+          "color": "#426B55"
+        }
+      ],
       "expo-secure-store"
     ],
     "experiments": {

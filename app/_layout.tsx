@@ -5,6 +5,7 @@ import React from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { AuthProvider } from '@/features/auth/AuthContext';
+import { PushNotificationBridge } from '@/features/notifications/PushNotificationBridge';
 import { queryClient } from '@/lib/queryClient';
 import { colors } from '@/theme/tokens';
 
@@ -13,6 +14,7 @@ export default function RootLayout() {
     <SafeAreaProvider>
       <QueryClientProvider client={queryClient}>
         <AuthProvider>
+          <PushNotificationBridge />
           <StatusBar style="dark" />
           <Stack
             screenOptions={{
