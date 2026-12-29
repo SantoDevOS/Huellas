@@ -19,7 +19,7 @@ import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { Chip } from '@/components/ui/Chip';
-import { DemoBanner } from '@/components/ui/StateViews';
+import { DemoBanner, PermissionNotice } from '@/components/ui/StateViews';
 import { TextField } from '@/components/ui/TextField';
 import {
   DEFAULT_MAP_CENTER,
@@ -357,6 +357,16 @@ export default function NewLostReportScreen() {
     <Screen scroll padded edges={['bottom']} keyboardAware>
       <View style={styles.container}>
         <DemoBanner compact />
+
+        {!user ? (
+          <PermissionNotice
+            icon="person-outline"
+            title="Iniciá sesión para publicar"
+            description="Podés completar el formulario ahora (tu progreso se guarda como borrador local) e ingresar antes de publicar."
+            actionLabel="Iniciar sesión"
+            onAction={() => router.push('/(auth)/login')}
+          />
+        ) : null}
 
         {hasSavedDraft ? (
           <View style={styles.draftBanner}>

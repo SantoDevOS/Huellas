@@ -39,8 +39,15 @@ export default function LoginScreen() {
     try {
       await signIn(data.email, data.password);
       router.replace('/(tabs)');
-    } catch {
-      setFormError('No pudimos iniciar sesión. Revisá tus datos e intentá nuevamente.');
+    } catch (err) {
+      const raw = err instanceof Error ? err.message : '';
+      if (/invalid login credentials/i.test(raw)) {
+        setFormError('Correo o contraseña incorrectos.');
+      } else if (/email not confirmed/i.test(raw)) {
+        setFormError('Necesitás confirmar tu correo electrónico antes de iniciar sesión.');
+      } else {
+        setFormError(raw || 'No pudimos iniciar sesión. Revisá tus datos e intentá nuevamente.');
+      }
     }
   };
 
