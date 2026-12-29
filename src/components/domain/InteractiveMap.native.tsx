@@ -1,10 +1,14 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
-import { WebView, type WebViewMessageEvent } from 'react-native-webview';
+import { WebView, type WebViewMessageEvent, type WebViewProps } from 'react-native-webview';
 
 import { colors } from '@/theme/tokens';
 
 import type { InteractiveMapProps } from './InteractiveMap.types';
+
+const LeafletWebView = WebView as unknown as React.ComponentType<
+  WebViewProps & { ref?: React.Ref<WebView> }
+>;
 
 function zoomFromProps(radiusKm?: number, pickerMode?: boolean): number {
   if (radiusKm) {
@@ -218,7 +222,7 @@ export function InteractiveMap({
 
   return (
     <View style={[styles.container, height ? { height } : styles.flex]}>
-      <WebView
+      <LeafletWebView
         ref={webViewRef}
         source={{ html }}
         originWhitelist={['*']}
