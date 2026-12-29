@@ -141,39 +141,66 @@ export default function NewLostReportScreen() {
     }
   };
 
+  // Recuperar foto pendiente si Android cerró la app por poca memoria al abrir la cámara
+  useEffect(() => {
+    ImagePicker.getPendingResultAsync()
+      .then(async (pending) => {
+        if (!pending || !('assets' in pending) || !pending.assets?.[0]?.uri) return;
+        const persistedUri = await persistDraftPhoto(pending.assets[0].uri);
+        setDraft((prev) => {
+          if (prev.photoUris.includes(persistedUri) || prev.photoUris.length >= MAX_REPORT_PHOTOS) {
+            return prev;
+          }
+          return { ...prev, photoUris: [...prev.photoUris, persistedUri] };
+        });
+      })
+      .catch(() => {});
+  }, []);
+
   const handlePickPhoto = async (fromCamera: boolean) => {
     if (draft.photoUris.length >= MAX_REPORT_PHOTOS) {
       Alert.alert('Límite alcanzado', `Podés adjuntar hasta ${MAX_REPORT_PHOTOS} fotografías.`);
       return;
     }
 
-    const permission = fromCamera
-      ? await ImagePicker.requestCameraPermissionsAsync()
-      : await ImagePicker.requestMediaLibraryPermissionsAsync();
+    try {
+      const permission = fromCamera
+        ? await ImagePicker.requestCameraPermissionsAsync()
+        : await ImagePicker.requestMediaLibraryPermissionsAsync();
 
-    if (!permission.granted) {
+      if (!permission.granted) {
+        Alert.alert(
+          'Permiso necesario',
+          fromCamera
+            ? 'Necesitamos permiso de cámara para tomar una foto.'
+            : 'Necesitamos permiso para acceder a tu galería de fotos.',
+        );
+        return;
+      }
+
+      const result = fromCamera
+        ? await ImagePicker.launchCameraAsync({
+            mediaTypes: ['images'],
+            quality: 0.7,
+            allowsEditing: false,
+          })
+        : await ImagePicker.launchImageLibraryAsync({
+            mediaTypes: ['images'],
+            quality: 0.75,
+            allowsEditing: true,
+            aspect: [4, 3],
+          });
+
+      if (result.canceled || !result.assets?.[0]?.uri) return;
+
+      const persistedUri = await persistDraftPhoto(result.assets[0].uri);
+      update('photoUris', [...draft.photoUris, persistedUri]);
+    } catch {
       Alert.alert(
-        'Permiso necesario',
-        fromCamera
-          ? 'Necesitamos permiso de cámara para tomar una foto.'
-          : 'Necesitamos permiso para acceder a tu galería de fotos.',
+        'No pudimos abrir la cámara o galería',
+        'Intentá seleccionando una foto desde la galería o cerrando otras apps para liberar memoria.',
       );
-      return;
     }
-
-    const result = fromCamera
-      ? await ImagePicker.launchCameraAsync({ quality: 0.75, allowsEditing: true, aspect: [4, 3] })
-      : await ImagePicker.launchImageLibraryAsync({
-          mediaTypes: ['images'],
-          quality: 0.75,
-          allowsEditing: true,
-          aspect: [4, 3],
-        });
-
-    if (result.canceled || !result.assets?.[0]?.uri) return;
-
-    const persistedUri = await persistDraftPhoto(result.assets[0].uri);
-    update('photoUris', [...draft.photoUris, persistedUri]);
   };
 
   const handleRemovePhoto = async (uri: string) => {
